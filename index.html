@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Book Finder  Open Library</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #f5f7fa;
+      margin: 0;
+      padding: 0;
+    }
+
+    header {
+      background: #4f46e5;
+      color: white;
+      text-align: center;
+      padding: 1.5rem;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.8rem;
+    }
+
+    .search-bar {
+      margin: 1.5rem auto;
+      text-align: center;
+    }
+
+    input[type="text"] {
+      width: 70%;
+      max-width: 500px;
+      padding: 12px;
+      border: 2px solid #4f46e5;
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+
+    button {
+      background: #4f46e5;
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-size: 1rem;
+      margin-left: 10px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background: #3730a3;
+    }
+
+    .results {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 20px;
+      padding: 1.5rem;
+    }
+
+    .book {
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      padding: 10px;
+      text-align: center;
+      transition: transform 0.2s ease;
+    }
+
+    .book:hover {
+      transform: translateY(-4px);
+    }
+
+    .book img {
+      width: 100%;
+      height: 240px;
+      object-fit: cover;
+      border-radius: 8px;
+    }
+
+    .book h3 {
+      font-size: 1rem;
+      margin: 0.5rem 0;
+      color: #222;
+    }
+
+    .book p {
+      font-size: 0.9rem;
+      color: #555;
+      margin: 0.2rem 0;
+    }
+
+    #loader {
+      text-align: center;
+      margin-top: 2rem;
+      font-size: 1.2rem;
+      color: #555;
+    }
+
+    #error {
+      text-align: center;
+      color: red;
+      margin-top: 1rem;
+    }
+
+  </style>
+</head>
+<body>
+  <header>
+    <h1> Book Finder</h1>
+    <p>Search any book by title using Open Library</p>
+  </header>
+
+  <div class="search-bar">
+    <input type="text" id="searchInput" placeholder="Enter book title...">
+    <button onclick="searchBooks()">Search</button>
+  </div>
+
+  <div id="loader"></div>
+  <div id="error"></div>
+  <div class="results" id="results"></div>
+
+  <script>
+    async function searchBooks() {
+      const query = document.getElementById('searchInput').value.trim();
+      const resultsContainer = document.getElementById('results');
+      const loader = document.getElementById('loader');
+      const error = document.getElementById('error');
+
+      resultsContainer.innerHTML = "";
+      error.textContent = "";
+      if (query) {
+        error.textContent = "Please enter a book title!";
+        return;
+      }
+
+      loader.textContent = "Searching books...";
+      
+      try {
+        const response = await fetch(`https://openlibrary.org/search.json?title=${encodeURIComponent(query)}`);
+        const data = await response.json();
+
+        loader.textContent = "";
+        if (data.docs.length === 0) {
+          error.textContent = "No books found!";
+          return;
+        }
+
+        data.docs.slice(0, 20).forEach(book => {
+          const cover = book.cover_i 
+            ? `https://covers.openlibrary.org/b/id/${book.cover_i}-L.jpg`
+            : "https://via.placeholder.com/180x240?text=No+Cover";
+
+          const authors = book.author_name ? book.author_name.join(', ') : "Unknown Author";
+          const year = book.first_publish_year || "N/A";
+
+          const div = document.createElement('div');
+          div.classList.add('book');
+          div.innerHTML = `
+            <img src="${cover}" alt="${book.title}">
+            <h3>${book.title}</h3>
+            <p><strong>Author:</strong> ${authors}</p>
+            <p><strong>Year:</strong> ${year}</p>
+          `;
+          resultsContainer.appendChild(div);
+        });
+      } catch (err) {
+        loader.textContent = "";
+        error.textContent = "Error fetching data. Please try again.";
+        console.error(err);
+      }
+    }
+  </script>
+</body>
+</html>
